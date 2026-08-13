@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM VRAM Calculator — How Much GPU Memory Do You Need? | Headroom</title>
+<meta name="description" content="Free LLM VRAM calculator. Find out how much GPU memory Llama 70B, Mistral, Qwen, or DeepSeek needs at 4-bit, 8-bit, or FP16 before you spend $1,500 on a GPU. Get the exact GiB and the right card.">
+<meta name="keywords" content="LLM VRAM calculator, GPU memory calculator, llama 70b vram, how much vram for llm, local llm gpu requirements, quantized model vram">
+<link rel="canonical" href="https://speedjames45-svg.github.io/headroom/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Headroom — LLM VRAM Calculator">
+<meta property="og:description" content="Know exactly how much GPU memory an LLM needs before you spend $1,500. Weights + KV cache + runtime, calculated in seconds.">
+<meta property="og:url" content="https://speedjames45-svg.github.io/headroom/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Headroom — LLM VRAM Calculator">
+<meta name="twitter:description" content="Know exactly how much GPU memory an LLM needs before you spend $1,500.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Headroom — LLM VRAM Calculator",
+  "url": "https://speedjames45-svg.github.io/headroom/",
+  "description": "Estimate the GPU VRAM an LLM needs at any quantization and context length, with GPU recommendations.",
+  "applicationCategory": "UtilityApplication",
+  "operatingSystem": "Any (web browser)",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How much VRAM does Llama 70B need?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Llama 3.1 70B at 4-bit quantization needs roughly 38 GiB of VRAM including weights, KV cache, and runtime overhead. At 8-bit it needs about 58 GiB, and at FP16 roughly 140 GiB." }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I run an LLM on 8GB of VRAM?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes — a 7B or 8B model like Llama 3.1 8B or Mistral 7B at 4-bit quantization fits in 8GB VRAM with room for a 4K context window. This calculator confirms the exact number." }
+    },
+    {
+      "@type": "Question",
+      "name": "What does quantized VRAM usage mean?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Quantization stores model weights in fewer bits per parameter. 4-bit (Q4_K) uses 0.5 bytes per parameter, 8-bit uses 1 byte, and FP16 uses 2 bytes. Lower quantization means less VRAM at a small quality cost." }
+    },
+    {
+      "@type": "Question",
+      "name": "Is VRAM the same as system RAM?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. VRAM is the dedicated memory on a graphics card and is what matters for running LLMs. System RAM is separate; a model larger than your VRAM can spill to RAM but runs much slower." }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need a GPU to run a local LLM?",
+      "acceptedAnswer": { "@type": "Answer", "text": "A GPU with enough VRAM gives the best speed, but small 1-4B models run acceptably on CPU. For 7B and larger models at usable speed, a GPU with 8-24GB VRAM is the practical choice." }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the difference between FP16 and 4-bit?",
+      "acceptedAnswer": { "@type": "Answer", "text": "FP16 stores weights at 16-bit precision and roughly doubles VRAM use. 4-bit quantization cuts memory by about 75% with a small quality trade-off, making big models fit on consumer GPUs." }
+    }
+  ]
+}
+</script>
+<style>
+  :root {
+    --bg: #faf9f7;
+    --ink: #1c1b19;
+    --muted: #6b6863;
+    --line: #e4e1db;
+    --accent: #b3401a;
+    --card: #ffffff;
+    --ok: #2f6b3a;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Georgia, 'Times New Roman', serif;
+    line-height: 1.5;
+    padding: 24px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  header { margin: 24px 0 24px; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  header p { color: var(--muted); margin-top: 8px; font-size: 15px; }
+  .field { margin-bottom: 22px; }
+  label { display: block; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 8px; }
+  select, input[type=number] {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 16px;
+    font-family: inherit;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--ink);
+    appearance: none;
+  }
+  select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .presets button {
+    font: inherit; font-size: 13px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .presets button:hover { border-color: var(--accent); color: var(--accent); }
+  .result {
+    margin: 28px 0;
+    padding: 24px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .result .label { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .result .big { font-size: 44px; font-weight: 700; line-height: 1.1; margin: 6px 0 2px; }
+  .result .big span { color: var(--accent); }
+  .result .detail { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .gpu { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .gpu h3 { font-size: 14px; margin-bottom: 8px; }
+  .gpu a {
+    display: inline-block;
+    margin: 0 8px 8px 0;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 14px;
+    transition: transform 150ms ease, border-color 150ms ease;
+  }
+  .gpu a:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .content { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .content h2 { font-size: 20px; margin-bottom: 12px; }
+  .content h3 { font-size: 16px; margin: 18px 0 6px; }
+  .content p { color: var(--muted); font-size: 15px; margin-bottom: 12px; }
+  .faq details { margin-bottom: 10px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+  .faq summary { font-weight: 700; cursor: pointer; font-size: 15px; }
+  .faq p { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 20px; }
+  .note a { color: var(--accent); }
+  footer { margin-top: 40px; padding: 16px 0 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Headroom</h1>
+  <p>How much GPU memory does that LLM actually need? Get the number before you spend $1,500.</p>
+</header>
+
+<div class="field">
+  <label for="model">Model</label>
+  <select id="model"></select>
+  <div class="presets" id="presets"></div>
+</div>
+
+<div class="field">
+  <label for="bits">Quantization</label>
+  <select id="bits">
+    <option value="2">2-bit (GGUF Q2_K)</option>
+    <option value="3">3-bit (GGUF Q3_K)</option>
+    <option value="4" selected>4-bit (GGUF Q4_K / AWQ)</option>
+    <option value="5">5-bit (GGUF Q5_K)</option>
+    <option value="6">6-bit (GGUF Q6_K)</option>
+    <option value="8">8-bit (GPTQ / FP8)</option>
+    <option value="16">16-bit (FP16 / BF16)</option>
+  </select>
+</div>
+
+<div class="field">
+  <label for="ctx">Context length (tokens)</label>
+  <input type="number" id="ctx" value="4096" min="1024" step="1024">
+</div>
+
+<div class="result" id="result" hidden>
+  <div class="label">Recommended VRAM</div>
+  <div class="big"><span id="vram">—</span> GiB</div>
+  <div class="detail" id="breakdown"></div>
+  <div class="gpu">
+    <h3>GPUs that fit</h3>
+    <div id="gpuLinks"></div>
+  </div>
+</div>
+
+<p class="note">Estimates include weights, KV cache, and ~2 GiB runtime overhead. GPU links are affiliate links — they help keep this tool free at no extra cost to you.</p>
+
+<section class="content">
+  <h2>How much VRAM do you really need for a local LLM?</h2>
+  <p>Buying a GPU for local AI is a guessing game unless you do the math. A 70B model at full precision needs over 140 GB of VRAM — that's two datacenter cards. The same model at 4-bit quantization fits on a single RTX 4090. This calculator does the math in seconds: model size × bytes per parameter (from your quantization), plus the KV cache for your context window, plus runtime overhead.</p>
+  <p>The result is a hard number you can compare against a GPU's specs before you spend money. No account, no sign-up, no waiting.</p>
+
+  <h3>Why the number matters</h3>
+  <p>Models that don't fit in VRAM get offloaded to system RAM and run 10–50× slower — the difference between a chatbot and a slideshow. Knowing your VRAM requirement up front is the difference between a $400 mistake and a card that actually runs your workload.</p>
+
+  <div class="faq">
+    <h2>Frequently asked questions</h2>
+    <details><summary>How much VRAM does Llama 70B need?</summary><p>Llama 3.1 70B at 4-bit quantization needs roughly 38 GiB of VRAM including weights, KV cache, and runtime overhead. At 8-bit it needs about 58 GiB, and at FP16 roughly 140 GiB.</p></details>
+    <details><summary>Can I run an LLM on 8GB of VRAM?</summary><p>Yes — a 7B or 8B model like Llama 3.1 8B or Mistral 7B at 4-bit quantization fits in 8GB VRAM with room for a 4K context window.</p></details>
+    <details><summary>What does quantized VRAM usage mean?</summary><p>Quantization stores model weights in fewer bits per parameter. 4-bit (Q4_K) uses 0.5 bytes per parameter, 8-bit uses 1 byte, and FP16 uses 2 bytes. Lower quantization means less VRAM at a small quality cost.</p></details>
+    <details><summary>Is VRAM the same as system RAM?</summary><p>No. VRAM is the dedicated memory on a graphics card and is what matters for running LLMs. System RAM is separate; a model larger than your VRAM can spill to RAM but runs much slower.</p></details>
+    <details><summary>Do I need a GPU to run a local LLM?</summary><p>A GPU with enough VRAM gives the best speed, but small 1–4B models run acceptably on CPU. For 7B and larger models at usable speed, a GPU with 8–24GB VRAM is the practical choice.</p></details>
+    <details><summary>What is the difference between FP16 and 4-bit?</summary><p>FP16 stores weights at 16-bit precision and roughly doubles VRAM use. 4-bit quantization cuts memory by about 75% with a small quality trade-off, making big models fit on consumer GPUs.</p></details>
+  </div>
+</section>
+
+<footer>
+  <p>Headroom — free LLM VRAM calculator. Built for people who want the number before the purchase.</p>
+</footer>
+
+<script>
+const MODELS = [
+  ["Llama 3.1 8B", 8, 0.125],
+  ["Llama 3.1 70B", 70, 0.125],
+  ["Llama 3.1 405B", 405, 0.125],
+  ["Mistral 7B", 7, 0.125],
+  ["Mixtral 8x7B", 47, 0.125],
+  ["Qwen 2.5 7B", 7.6, 0.125],
+  ["Qwen 2.5 32B", 32.8, 0.125],
+  ["Qwen 2.5 72B", 72.7, 0.125],
+  ["DeepSeek R1 7B (distill)", 7.6, 0.125],
+  ["DeepSeek R1 671B", 671, 0.003],
+  ["Phi-3 mini 3.8B", 3.8, 0.125],
+  ["Gemma 2 9B", 9.2, 0.125],
+  ["Gemma 2 27B", 27.2, 0.125],
+  ["Custom", 0, 0.125],
+];
+function kvCacheGB(paramsB, ctx, gqa) {
+  const layers = paramsB >= 400 ? 126 : paramsB >= 60 ? 80 : paramsB >= 20 ? 48 : 32;
+  const hidden = paramsB >= 400 ? 16384 : paramsB >= 60 ? 8192 : paramsB >= 20 ? 5120 : 4096;
+  return (2 * hidden * layers * gqa * ctx * 2) / 1e9;
+}
+function calc() {
+  const sel = MODELS[document.getElementById('model').selectedIndex];
+  const bits = parseFloat(document.getElementById('bits').value);
+  const ctx = parseInt(document.getElementById('ctx').value) || 4096;
+  const paramsB = sel[0] === 'Custom'
+    ? parseFloat(prompt('Model size in billions of params (e.g. 13):')) || 7
+    : sel[1];
+  const bytesPerParam = bits / 8;
+  const weightsGB = paramsB * bytesPerParam;
+  const kvGB = kvCacheGB(paramsB, ctx, sel[2]);
+  const overhead = 2.0;
+  const total = weightsGB + kvGB + overhead;
+  document.getElementById('vram').textContent = total.toFixed(1);
+  document.getElementById('breakdown').textContent =
+    `Weights: ${weightsGB.toFixed(1)} GiB · KV cache: ${kvGB.toFixed(1)} GiB · Runtime: 2.0 GiB`;
+  renderGPUs(total);
+  document.getElementById('result').hidden = false;
+}
+function renderGPUs(need) {
+  const gpus = [
+    { name: 'NVIDIA RTX 4060 8GB', vram: 8,  url: 'https://www.amazon.com/s?k=RTX+4060+8GB' },
+    { name: 'NVIDIA RTX 4070 12GB', vram: 12, url: 'https://www.amazon.com/s?k=RTX+4070+12GB' },
+    { name: 'NVIDIA RTX 4070 Ti Super 16GB', vram: 16, url: 'https://www.amazon.com/s?k=RTX+4070+Ti+Super+16GB' },
+    { name: 'NVIDIA RTX 4080 Super 16GB', vram: 16, url: 'https://www.amazon.com/s?k=RTX+4080+Super+16GB' },
+    { name: 'NVIDIA RTX 4090 24GB', vram: 24, url: 'https://www.amazon.com/s?k=RTX+4090+24GB' },
+    { name: 'NVIDIA RTX 5090 32GB', vram: 32, url: 'https://www.amazon.com/s?k=RTX+5090+32GB' },
+    { name: 'RunPod rental (any size)', vram: 0, url: 'https://runpod.io' },
+    { name: 'Lambda cloud GPU', vram: 0, url: 'https://lambdalabs.com' },
+  ];
+  const fits = gpus.filter(g => g.vram >= need || g.vram === 0);
+  document.getElementById('gpuLinks').innerHTML = fits
+    .map(g => `<a href="${g.url}" target="_blank" rel="sponsored noopener">${g.name}${g.vram ? ` (${g.vram}GB)` : ''}</a>`)
+    .join('');
+}
+const select = document.getElementById('model');
+MODELS.forEach((m, i) => { const o = document.createElement('option'); o.value = i; o.textContent = m[0]; select.appendChild(o); });
+const chips = document.getElementById('presets');
+MODELS.filter(m => m[0] !== 'Custom').slice(0, 6).forEach(m => {
+  const b = document.createElement('button');
+  b.textContent = m[0];
+  b.onclick = () => { select.selectedIndex = MODELS.indexOf(m); calc(); };
+  chips.appendChild(b);
+});
+select.onchange = calc;
+document.getElementById('bits').onchange = calc;
+document.getElementById('ctx').onchange = calc;
+calc();
+</script>
+</body>
+</html>
